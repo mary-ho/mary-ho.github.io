@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geometrie-Trainer Klasse 5</title>
+<style>
+  :root{
+    --blue:#1b5e96; --bg:#f4f7fb; --card:#fff; --ink:#1f2937; --muted:#6b7280;
+    --ok:#0a9d58; --okbg:#e7f7ef; --bad:#d93838; --badbg:#fdecec; --accent:#f59e0b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);}
+  .wrap{max-width:920px;margin:0 auto;padding:10px 10px 30px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+  h1{font-size:1.3rem;margin:4px 0}
+  h1 span{font-weight:400;color:var(--muted);font-size:1rem}
+  #score{font-size:.95rem;background:#fff;border-radius:999px;padding:6px 12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}
+  nav button{flex:0 0 auto;border:none;background:#e3ebf5;color:var(--blue);padding:9px 13px;border-radius:999px;font-size:.95rem;cursor:pointer;font-weight:600}
+  nav button.active{background:var(--blue);color:#fff}
+  .card{background:var(--card);border-radius:14px;padding:12px 14px;box-shadow:0 1px 4px rgba(0,0,0,.07);margin-top:8px}
+  #tasktext{margin:0;font-size:1.05rem;line-height:1.45}
+  #tipBtn{margin-top:8px;background:none;border:1px solid #d6dfeb;border-radius:8px;padding:5px 10px;cursor:pointer;font-size:.9rem;color:var(--blue)}
+  #tip{margin-top:8px;font-size:.93rem;line-height:1.5;background:#fff8e6;border-radius:10px;padding:8px 12px}
+  #tip ol{margin:4px 0;padding-left:20px}
+  .toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+  .toolbar button{border:1px solid #d6dfeb;background:#fff;border-radius:9px;padding:8px 11px;font-size:.92rem;cursor:pointer;min-height:38px}
+  .toolbar button.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+  .toolbar .sep{width:1px;height:28px;background:#d6dfeb;margin:0 2px}
+  #angleDisp{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.9rem;min-width:44px}
+  #modeHint{font-size:.85rem;color:var(--muted);margin-top:6px}
+  .board{margin-top:8px;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  svg{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+  svg text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  #inputs{font-size:1.1rem}
+  #inputs input{font-size:1.1rem;width:80px;padding:6px 8px;border:2px solid #c9d6e6;border-radius:8px;text-align:center}
+  #inputs input:focus{outline:none;border-color:var(--blue)}
+  #feedback{display:none;font-size:1rem;line-height:1.5}
+  #feedback.ok{display:block;background:var(--okbg);color:#065f3a;border-left:5px solid var(--ok)}
+  #feedback.bad{display:block;background:var(--badbg);color:#8a1c1c;border-left:5px solid var(--bad)}
+  #feedback.info{display:block;background:#eef4fb;color:#1b3f63;border-left:5px solid var(--blue)}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .actions button{flex:1 1 140px;border:none;border-radius:11px;padding:12px;font-size:1rem;font-weight:700;cursor:pointer}
+  #checkBtn{background:var(--ok);color:#fff}
+  #solBtn{background:#e5e7eb;color:var(--ink)}
+  #nextBtn{background:var(--blue);color:#fff}
+  footer{margin-top:16px;font-size:.8rem;color:var(--muted);text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>📐 Geometrie-Trainer <span>Klasse 5</span></h1>
+    <div id="score"></div>
+  </header>
+
+  <nav id="tabs"></nav>
+
+  <section class="card">
+    <p id="tasktext"></p>
+    <button id="tipBtn">💡 Tipp anzeigen</button>
+    <div id="tip" hidden></div>
+  </section>
+
+  <div class="toolbar">
+    <span id="modes" style="display:flex;gap:6px;flex-wrap:wrap"></span>
+    <span class="sep"></span>
+    <button id="undoBtn" title="Rückgängig">↩ Rückgängig</button>
+    <button id="clearBtn" title="Alles löschen">🗑 Löschen</button>
+  </div>
+  <div class="toolbar" id="geoTools">
+    <button data-rot="-15">⟲ 15°</button>
+    <button data-rot="-1">⟲ 1°</button>
+    <button data-rot="1">⟳ 1°</button>
+    <button data-rot="15">⟳ 15°</button>
+    <span id="angleDisp"></span>
+    <button id="geoToggle"></button>
+  </div>
+  <div id="modeHint"></div>
+
+  <div class="board"><svg id="svg" viewBox="0 0 720 520" aria-label="Zeichenfläche"></svg></div>
+
+  <div class="card" id="inputs"></div>
+  <div class="card" id="feedback"></div>
+
+  <div class="actions">
+    <button id="checkBtn">✔ Prüfen</button>
+    <button id="solBtn">Lösung zeigen</button>
+    <button id="nextBtn">Neue Aufgabe ➜</button>
+  </div>
+
+  <footer>Ein Kästchen = 0,5 cm · Alle Daten bleiben auf diesem Gerät.</footer>
+</div>
+
+<script>
+"use strict";
+/* ===================== Grundlagen ===================== */
+const CM = 40, W = 720, H = 520, GH = 280;   // 1 cm = 40 Einheiten, Geodreieck: halbe Länge 7 cm
+const TOL_A = 2.5, TOL_P = 0.2;               // Toleranzen: Winkel in Grad, Lage in cm
+const $ = id => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs = {}, parent, text){
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const V = {
+  add:(a,b)=>({x:a.x+b.x,y:a.y+b.y}), sub:(a,b)=>({x:a.x-b.x,y:a.y-b.y}),
+  mul:(a,s)=>({x:a.x*s,y:a.y*s}), dot:(a,b)=>a.x*b.x+a.y*b.y,
+  cross:(a,b)=>a.x*b.y-a.y*b.x, dist:(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),
+  norm:a=>{const l=Math.hypot(a.x,a.y)||1;return{x:a.x/l,y:a.y/l}}, perp:a=>({x:-a.y,y:a.x})
+};
+const rad = d => d*Math.PI/180, deg = r => r*180/Math.PI;
+const rnd = (a,b) => a+Math.random()*(b-a);
+const rint = (a,b) => Math.floor(rnd(a,b+1));
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
+const fmt = (v,d=1) => (Math.round(v*10**d)/10**d).toFixed(d).replace(".",",");
+const fmtN = v => (Math.round(v*10)/10).toString().replace(".",",");
+const angDir = a => ({x:Math.cos(rad(a)), y:Math.sin(rad(a))});
+const r3 = p => ({x:Math.round(p.x*1000)/1000, y:Math.round(p.y*1000)/1000});
+
+function mkLine(a, d, label){ d = V.norm(d); return {a, d, label, ang:deg(Math.atan2(d.y,d.x))}; }
+function distPL(p, L){ return Math.abs(V.cross(L.d, V.sub(p, L.a))); }
+function angBetween(d1, d2){ return deg(Math.acos(clamp(Math.abs(V.dot(V.norm(d1),V.norm(d2))),0,1))); }
+function foot(p, L){ return V.add(L.a, V.mul(L.d, V.dot(V.sub(p,L.a), L.d))); }
+function reflectL(p, L){ const f = foot(p,L); return r3(V.sub(V.mul(f,2), p)); }
+function inB(p, m){ return p.x>m && p.x<W-m && p.y>m && p.y<H-m; }
+function parseNum(s){ return parseFloat(String(s||"").replace(",",".").trim()); }
+
+/* ===================== SVG-Aufbau ===================== */
+const svg = $("svg");
+const defs = el("defs", {}, svg);
+const pat = el("pattern", {id:"kaest", width:20, height:20, patternUnits:"userSpaceOnUse"}, defs);
+el("path", {d:"M20 0H0V20", fill:"none", stroke:"#d3e3f1", "stroke-width":1}, pat);
+const mk = el("marker", {id:"arr", viewBox:"0 0 10 10", refX:9, refY:5, markerWidth:8, markerHeight:8, orient:"auto-start-reverse"}, defs);
+el("path", {d:"M0 0L10 5L0 10z", fill:"#1f2937"}, mk);
+el("rect", {x:0, y:0, width:W, height:H, fill:"url(#kaest)"}, svg);
+const taskL = el("g", {}, svg), solL = el("g", {}, svg), userL = el("g", {}, svg),
+      prevL = el("g", {}, svg), geoG = el("g", {"pointer-events":"none"}, svg);
+
+const SOLC = "#0a9d58";
+const SOL = {stroke:SOLC, "stroke-width":2.4, "stroke-dasharray":"9 6", fill:"none"};
+const halo = {"paint-order":"stroke", stroke:"#fff", "stroke-width":4, "stroke-linejoin":"round"};
+
+function drawInfLine(L, layer, attrs){
+  const p1 = V.add(L.a, V.mul(L.d,-1500)), p2 = V.add(L.a, V.mul(L.d,1500));
+  return el("line", Object.assign({x1:p1.x,y1:p1.y,x2:p2.x,y2:p2.y}, attrs), layer);
+}
+function lineLabelPos(L){
+  for (let t=330; t>0; t-=10){
+    for (const s of [1,-1]){
+      const p = V.add(L.a, V.mul(L.d, t*s));
+      if (inB(p, 30)) return V.add(p, V.mul(V.perp(L.d), 16));
+    }
+  }
+  return L.a;
+}
+function label(p, txt, layer, color="#1f2937", size=26){
+  return el("text", Object.assign({x:p.x, y:p.y, "font-size":size, "font-weight":700, fill:color, "text-anchor":"middle", "dominant-baseline":"middle"}, halo), layer, txt);
+}
+function cross(p, layer, color="#1f2937", txt, w=2.2){
+  const s = 6;
+  el("line", {x1:p.x-s,y1:p.y-s,x2:p.x+s,y2:p.y+s,stroke:color,"stroke-width":w,"stroke-linecap":"round"}, layer);
+  el("line", {x1:p.x-s,y1:p.y+s,x2:p.x+s,y2:p.y-s,stroke:color,"stroke-width":w,"stroke-linecap":"round"}, layer);
+  if (txt) label({x:p.x+16, y:p.y-16}, txt, layer, color, 22);
+}
+function rightAngle(F, u, v, layer){
+  const s = 14, a = V.add(F,V.mul(u,s)), b = V.add(a,V.mul(v,s)), c = V.add(F,V.mul(v,s));
+  el("path", {d:`M${a.x} ${a.y}L${b.x} ${b.y}L${c.x} ${c.y}`, fill:"none", stroke:SOLC, "stroke-width":1.6}, layer);
+  const m = V.add(F, V.mul(V.add(u,v), s*0.5));
+  el("circle", {cx:m.x, cy:m.y, r:2, fill:SOLC}, layer);
+}
+function polyPath(pts){ return pts.map((p,i)=>(i?"L":"M")+p.x+" "+p.y).join("")+"Z"; }
+
+/* ===================== Geodreieck ===================== */
+function buildGeo(){
+  el("path", {d:`M${-GH} 0L${GH} 0L0 ${GH}Z`, fill:"rgba(160,210,250,.42)", stroke:"#1b5e96", "stroke-width":1.6, "stroke-linejoin":"round"}, geoG);
+  // Hilfslinien parallel zur langen Kante (alle 0,5 cm)
+  for (let k=1; k<=12; k++){
+    const y = k*20, w = GH-y-14; if (w < 24) break;
+    el("line", {x1:-w,y1:y,x2:w,y2:y,stroke:k%2?"#86b8df":"#2f75b5","stroke-width":k%2?.6:1}, geoG);
+    if (k%2===0) el("text", {x:-w+4, y:y-3, "font-size":10, fill:"#2f75b5"}, geoG, k/2);
+  }
+  // Mittellinie (0-Linie)
+  el("line", {x1:0,y1:0,x2:0,y2:GH,stroke:"#1b5e96","stroke-width":1.3}, geoG);
+  // Skala in mm
+  for (let mm=-65; mm<=65; mm++){
+    const x = mm*4, len = mm%10===0 ? 15 : (mm%5===0 ? 10 : 5);
+    el("line", {x1:x,y1:0,x2:x,y2:len,stroke:"#0d3f66","stroke-width":mm%10===0?1.1:.6}, geoG);
+    if (mm%10===0 && Math.abs(mm)<=60)
+      el("text", {x, y:31, "font-size":12, fill:"#0d3f66", "text-anchor":"middle", "font-weight":mm===0?700:400}, geoG, Math.abs(mm/10));
+  }
+  el("text", {x:GH-56, y:52, "font-size":11, fill:"#2f75b5"}, geoG, "cm");
+  // Drehknopf
+  el("circle", {cx:0, cy:232, r:18, fill:"#f59e0b", stroke:"#fff", "stroke-width":2}, geoG);
+  el("text", {x:0, y:233, "font-size":20, fill:"#fff", "text-anchor":"middle", "dominant-baseline":"middle", "font-weight":700}, geoG, "⟳");
+}
+buildGeo();
+
+function geoDir(){ return angDir(state.geo.a); }
+function geoNorm(){ return V.perp(geoDir()); }
+function toLocal(p){
+  const q = V.sub(p, state.geo), r = rad(-state.geo.a);
+  return {x:q.x*Math.cos(r)-q.y*Math.sin(r), y:q.x*Math.sin(r)+q.y*Math.cos(r)};
+}
+function toWorldGeo(x, y){ return V.add(V.add(state.geo, V.mul(geoDir(), x)), V.mul(geoNorm(), y)); }
+
+/* ===================== Zustand ===================== */
+const state = {
+  topic:"senk", task:null, lines:[], points:[], hist:[], mode:"geo",
+  geo:{x:360, y:300, a:0, on:true}, drag:null, solved:0, streak:0
+};
+try { const s = JSON.parse(localStorage.getItem("geo5-score")||"{}"); state.solved = s.solved||0; } catch(e){}
+function saveScore(){ try { localStorage.setItem("geo5-score", JSON.stringify({solved:state.solved})); } catch(e){} }
+
+const ok  = msg => ({ok:true, msg});
+const bad = msg => ({ok:false, msg});
+const needLine = () => bad("Zeichne zuerst eine Linie mit dem Werkzeug ✏️ (mindestens 1 cm lang).");
+
+function bestLine(aErrFn, pErrFn){
+  let best = null;
+  for (const l of state.lines){
+    if (V.dist(l.p1,l.p2) < CM) continue;
+    const d = V.norm(V.sub(l.p2,l.p1));
+    const aErr = aErrFn(d), pErr = pErrFn(l, d);
+    const s = aErr/TOL_A + pErr/TOL_P;
+    if (!best || s < best.s) best = {s, d, l, aErr, pErr};
+  }
+  return best;
+}
+function checkPointsInOrder(targets, names){
+  if (state.points.length < targets.length)
+    return {done:false, res:bad(`Es fehlen noch Punkte: Setze ${targets.length} Punkte (${names.join(", ")}) mit 📍.`)};
+  const parts = []; let all = true;
+  targets.forEach((t,i)=>{
+    const good = V.dist(state.points[i], t) < 5;
+    if (!good) all = false;
+    parts.push((good ? "✅ " : "❌ ") + names[i]);
+  });
+  return {done:all, parts};
+}
+
+/* ===================== Aufgaben ===================== */
+const TIPS = {
+  senk:`<b>So zeichnest du eine Senkrechte:</b><ol>
+    <li>Lege die <b>Mittellinie</b> des Geodreiecks (die Linie von der 0 nach unten) genau auf die Gerade g.</li>
+    <li>Schiebe das Geodreieck an g entlang, bis die <b>lange Kante</b> durch P geht.</li>
+    <li>Wähle ✏️ und zeichne an der langen Kante entlang.</li></ol>
+    Senkrechte bilden einen <b>rechten Winkel (90°)</b>.`,
+  par:`<b>So zeichnest du eine Parallele:</b><ol>
+    <li>Lege eine der <b>Hilfslinien</b> des Geodreiecks (die Linien parallel zur langen Kante) genau auf g.</li>
+    <li>Schiebe das Geodreieck, bis die <b>lange Kante</b> durch P geht. Bei einem Abstand nimmst du die Hilfslinie mit der passenden Zahl (z. B. 2 für 2 cm).</li>
+    <li>Wähle ✏️ und zeichne an der langen Kante entlang.</li></ol>
+    Parallele Geraden schneiden sich nie – sie haben überall denselben Abstand.`,
+  abst:`<b>So misst du einen Abstand:</b><ol>
+    <li>Den Abstand misst man immer <b>senkrecht</b> – also auf dem kürzesten Weg.</li>
+    <li>Lege die <b>Mittellinie</b> des Geodreiecks genau auf g. Die 0 liegt dabei auf g.</li>
+    <li>Schiebe das Geodreieck an g entlang, bis die lange Kante durch P (bzw. bis zur Geraden h) geht.</li>
+    <li>Lies an der Skala den Wert ab (in cm, mit Komma, z. B. 3,4).</li></ol>`,
+  koord:`<b>Koordinaten:</b><ol>
+    <li>Ein Punkt wird so geschrieben: <b>A(x|y)</b>.</li>
+    <li>Der <b>x-Wert</b> zuerst: So weit gehst du vom Ursprung (0|0) nach <b>rechts</b>.</li>
+    <li>Dann der <b>y-Wert</b>: So weit gehst du nach <b>oben</b>.</li></ol>
+    Merksatz: „Erst gehen, dann steigen.“ Eine Einheit = 1 cm = 2 Kästchen.`,
+  achse:`<b>Achsenspiegelung:</b><ol>
+    <li>Zeichne von jedem Punkt aus eine <b>Senkrechte zur Achse s</b>.</li>
+    <li>Miss den Abstand des Punktes zur Achse (oder zähle die Kästchen).</li>
+    <li>Der Bildpunkt liegt auf der Senkrechten <b>genauso weit auf der anderen Seite</b>.</li></ol>
+    Die Achse halbiert jede Strecke zwischen Punkt und Bildpunkt.`,
+  punkt:`<b>Punktspiegelung:</b><ol>
+    <li>Verbinde einen Punkt mit dem Zentrum <b>Z</b> (Lineal anlegen).</li>
+    <li>Verlängere die Strecke über Z hinaus <b>um genau die gleiche Länge</b>.</li>
+    <li>Das Ende ist der Bildpunkt. Z liegt genau in der Mitte.</li></ol>
+    Tipp: Kästchen zählen – z. B. 3 nach links und 2 nach oben bis Z, dann nochmal 3 nach links und 2 nach oben.`
+};
+
+function genSenk(){
+  for (let i=0; i<300; i++){
+    const g = mkLine({x:rnd(300,420), y:rnd(210,290)}, angDir(rnd(0,180)), "g");
+    const n = V.perp(g.d), on = Math.random() < 0.3;
+    const M = V.add(g.a, V.mul(g.d, rnd(-100,100)));
+    const P = on ? M : V.add(M, V.mul(n, (Math.random()<.5?-1:1)*rnd(2,4)*CM));
+    if (!inB(P, 70)) continue;
+    return {
+      text: on ? "Der Punkt <b>P</b> liegt auf der Geraden <b>g</b>. Zeichne die <b>Senkrechte</b> zu g durch P."
+               : "Zeichne die <b>Senkrechte</b> zur Geraden <b>g</b> durch den Punkt <b>P</b>.",
+      lines:[g], pts:[{p:P,label:"P"}], keys:[P], tools:["geo","line"], mode:"geo",
+      check(){
+        const r = bestLine(d=>Math.abs(90-angBetween(d,g.d)), (l,d)=>distPL(P,{a:l.p1,d})/CM);
+        if (!r) return needLine();
+        const ang = angBetween(r.d, g.d);
+        if (r.aErr<=TOL_A && r.pErr<=TOL_P) return ok(`Richtig! 🎉 Deine Linie steht senkrecht auf g (${fmt(ang,0)}°) und geht durch P.`);
+        const m = [];
+        if (r.aErr>TOL_A) m.push(`Deine Linie bildet mit g einen Winkel von <b>${fmt(ang,0)}°</b>. Eine Senkrechte bildet einen <b>rechten Winkel (90°)</b>.`);
+        if (r.pErr>TOL_P) m.push(`Deine Linie geht nicht durch P – sie liegt ${fmt(r.pErr)} cm daneben.`);
+        return bad(m.join("<br>"));
+      },
+      solution(L){
+        const F = foot(P,g); drawInfLine(mkLine(P,n), L, SOL);
+        const v = V.dot(V.sub(P,F),n) >= 0 ? n : V.mul(n,-1);
+        rightAngle(F, g.d, v, L);
+      }
+    };
+  }
+}
+
+function genPar(){
+  if (Math.random() < 0.4){
+    const dd = pick([1,1.5,2,2.5,3]);
+    const g = mkLine({x:rnd(330,390), y:rnd(230,290)}, angDir(rnd(0,180)), "g");
+    return {
+      text:`Zeichne eine <b>Parallele</b> zur Geraden <b>g</b> im <b>Abstand von ${fmtN(dd)} cm</b>.`,
+      lines:[g], pts:[], keys:[], tools:["geo","line"], mode:"geo",
+      check(){
+        const r = bestLine(d=>angBetween(d,g.d), l=>{
+          const mid = V.mul(V.add(l.p1,l.p2), .5); return Math.abs(distPL(mid,g)/CM - dd);
+        });
+        if (!r) return needLine();
+        const ang = angBetween(r.d, g.d);
+        const mid = V.mul(V.add(r.l.p1,r.l.p2), .5), act = distPL(mid,g)/CM;
+        if (r.aErr<=TOL_A && r.pErr<=TOL_P) return ok(`Richtig! 🎉 Deine Linie ist parallel zu g und hat den Abstand ${fmtN(dd)} cm.`);
+        const m = [];
+        if (r.aErr>TOL_A) m.push(`Deine Linie ist nicht parallel zu g – sie ist um <b>${fmt(ang,0)}°</b> gedreht. Parallelen schneiden sich nie.`);
+        else m.push(`Deine Linie hat von g einen Abstand von <b>${fmt(act)} cm</b>. Gefordert sind ${fmtN(dd)} cm.`);
+        return bad(m.join("<br>"));
+      },
+      solution(L){
+        const n = V.perp(g.d);
+        for (const s of [1,-1]){
+          const a = V.add(g.a, V.mul(n, s*dd*CM));
+          drawInfLine(mkLine(a,g.d), L, SOL);
+          const p1 = V.add(g.a, V.mul(g.d, 60*s));
+          el("line", Object.assign({x1:p1.x,y1:p1.y,x2:p1.x+n.x*s*dd*CM,y2:p1.y+n.y*s*dd*CM}, SOL, {"stroke-width":1.4}), L);
+        }
+      }
+    };
+  }
+  for (let i=0; i<300; i++){
+    const g = mkLine({x:rnd(300,420), y:rnd(210,290)}, angDir(rnd(0,180)), "g");
+    const n = V.perp(g.d);
+    const P = V.add(V.add(g.a, V.mul(g.d, rnd(-120,120))), V.mul(n, (Math.random()<.5?-1:1)*rnd(1.5,4)*CM));
+    if (!inB(P, 70)) continue;
+    return {
+      text:"Zeichne eine <b>Parallele</b> zur Geraden <b>g</b> durch den Punkt <b>P</b>.",
+      lines:[g], pts:[{p:P,label:"P"}], keys:[P], tools:["geo","line"], mode:"geo",
+      check(){
+        const r = bestLine(d=>angBetween(d,g.d), (l,d)=>distPL(P,{a:l.p1,d})/CM);
+        if (!r) return needLine();
+        const ang = angBetween(r.d, g.d);
+        if (r.aErr<=TOL_A && r.pErr<=TOL_P) return ok("Richtig! 🎉 Deine Linie ist parallel zu g und geht durch P.");
+        const m = [];
+        if (r.aErr>TOL_A) m.push(`Deine Linie ist nicht parallel zu g – sie ist um <b>${fmt(ang,0)}°</b> gedreht. Parallelen schneiden sich nie.`);
+        if (r.pErr>TOL_P) m.push(`Deine Linie geht nicht durch P – sie liegt ${fmt(r.pErr)} cm daneben.`);
+        return bad(m.join("<br>"));
+      },
+      solution(L){ drawInfLine(mkLine(P,g.d), L, SOL); }
+    };
+  }
+}
+
+function genAbst(){
+  const d = rint(15,50)/10;
+  if (Math.random() < 0.35){
+    const c = {x:rnd(330,390), y:rnd(230,290)}, dir = angDir(rnd(0,180)), n = V.perp(dir);
+    const g = mkLine(V.sub(c, V.mul(n, d*CM/2)), dir, "g");
+    const h = mkLine(V.add(c, V.mul(n, d*CM/2)), dir, "h");
+    return {
+      text:"Die Geraden <b>g</b> und <b>h</b> sind parallel. <b>Miss ihren Abstand</b> und gib ihn in cm an.",
+      lines:[g,h], pts:[], keys:[], tools:["geo","line"], mode:"geo", input:"cm",
+      check(){ return checkCm(d); },
+      solution(L){
+        el("line", Object.assign({x1:g.a.x,y1:g.a.y,x2:h.a.x,y2:h.a.y}, SOL), L);
+        rightAngle(g.a, g.d, n, L);
+        label(V.add(c, V.mul(g.d, 34)), fmtN(d)+" cm", L, SOLC, 18);
+      }
+    };
+  }
+  for (let i=0; i<300; i++){
+    const g = mkLine({x:rnd(300,420), y:rnd(210,290)}, angDir(rnd(0,180)), "g");
+    const n = V.perp(g.d), sg = Math.random()<.5 ? -1 : 1;
+    const F = V.add(g.a, V.mul(g.d, rnd(-120,120)));
+    const P = V.add(F, V.mul(n, sg*d*CM));
+    if (!inB(P, 60)) continue;
+    return {
+      text:"<b>Miss den Abstand</b> des Punktes <b>P</b> von der Geraden <b>g</b> und gib ihn in cm an.",
+      lines:[g], pts:[{p:P,label:"P"}], keys:[P], tools:["geo","line"], mode:"geo", input:"cm",
+      check(){ return checkCm(d); },
+      solution(L){
+        el("line", Object.assign({x1:P.x,y1:P.y,x2:F.x,y2:F.y}, SOL), L);
+        rightAngle(F, g.d, V.mul(n,sg), L);
+        label(V.add(V.mul(V.add(P,F),.5), V.mul(g.d, 34)), fmtN(d)+" cm", L, SOLC, 18);
+      }
+    };
+  }
+}
+function checkCm(d){
+  const inp = $("inCm"), v = parseNum(inp && inp.value);
+  if (isNaN(v)) return bad("Gib zuerst eine Zahl ein, z. B. 3,5.");
+  if (Math.abs(v-d) <= 0.1+1e-9) return ok(`Richtig! 🎉 Der Abstand beträgt ${fmtN(d)} cm.`);
+  if (Math.abs(v*10-d) <= 0.1) return bad("Achte auf die Einheit: Gesucht ist der Abstand in <b>cm</b>, nicht in mm.");
+  return bad(`Leider nicht richtig. Dein Wert ist zu ${v>d?"groß":"klein"}. Miss genau <b>senkrecht</b> – das ist der kürzeste Weg.`);
+}
+
+const O = {x:60, y:480};
+const kW = (x,y) => ({x:O.x+x*CM, y:O.y-y*CM});
+function drawAxes(L){
+  el("line", {x1:O.x-10,y1:O.y,x2:O.x+15.6*CM,y2:O.y,stroke:"#1f2937","stroke-width":2,"marker-end":"url(#arr)"}, L);
+  el("line", {x1:O.x,y1:O.y+10,x2:O.x,y2:O.y-10.6*CM,stroke:"#1f2937","stroke-width":2,"marker-end":"url(#arr)"}, L);
+  for (let i=1; i<=15; i++){ const p = kW(i,0);
+    el("line", {x1:p.x,y1:p.y-5,x2:p.x,y2:p.y+5,stroke:"#1f2937","stroke-width":1.5}, L);
+    el("text", {x:p.x,y:p.y+20,"font-size":14,"text-anchor":"middle",fill:"#1f2937"}, L, i); }
+  for (let i=1; i<=10; i++){ const p = kW(0,i);
+    el("line", {x1:p.x-5,y1:p.y,x2:p.x+5,y2:p.y,stroke:"#1f2937","stroke-width":1.5}, L);
+    el("text", {x:p.x-12,y:p.y+5,"font-size":14,"text-anchor":"end",fill:"#1f2937"}, L, i); }
+  el("text", {x:O.x-12,y:O.y+20,"font-size":14,"text-anchor":"end",fill:"#1f2937"}, L, "0");
+  el("text", {x:O.x+15.6*CM,y:O.y-12,"font-size":16,"font-weight":700,"text-anchor":"end"}, L, "x");
+  el("text", {x:O.x+14,y:O.y-10.4*CM,"font-size":16,"font-weight":700}, L, "y");
+}
+
+function genKoord(){
+  if (Math.random() < 0.45){
+    const x = Math.random()<.1 ? 0 : rint(1,14), y = Math.random()<.1 ? 0 : rint(1,9);
+    const nm = pick(["A","B","C","D","P","Q","R"]), P = kW(x,y);
+    return {
+      text:`Lies die <b>Koordinaten</b> des Punktes <b>${nm}</b> ab.`, axes:true, geoOff:true,
+      lines:[], pts:[{p:P,label:nm,color:"#c2410c"}], keys:[P], tools:["geo"], mode:"geo", input:"coord", name:nm,
+      check(){
+        const xi = parseNum($("inX").value), yi = parseNum($("inY").value);
+        if (isNaN(xi) || isNaN(yi)) return bad("Trage beide Zahlen ein: zuerst x, dann y.");
+        if (xi===x && yi===y) return ok(`Richtig! 🎉 ${nm}(${x}|${y})`);
+        if (xi===y && yi===x) return bad("Du hast <b>x und y vertauscht</b>. Zuerst kommt der x-Wert (nach rechts), dann der y-Wert (nach oben).");
+        const m = [];
+        if (xi!==x) m.push(`Der <b>x-Wert</b> stimmt nicht. Zähle vom Ursprung aus nach rechts.`);
+        if (yi!==y) m.push(`Der <b>y-Wert</b> stimmt nicht. Zähle vom Ursprung aus nach oben.`);
+        return bad(m.join("<br>")+" (1 Einheit = 2 Kästchen)");
+      },
+      solution(L){
+        const px = kW(x,0), py = kW(0,y);
+        el("line", Object.assign({x1:P.x,y1:P.y,x2:px.x,y2:px.y}, SOL, {"stroke-width":1.8}), L);
+        el("line", Object.assign({x1:P.x,y1:P.y,x2:py.x,y2:py.y}, SOL, {"stroke-width":1.8}), L);
+        label({x:P.x+(x>11?-60:60), y:P.y+(y>8?24:-24)}, `${nm}(${x}|${y})`, L, SOLC, 18);
+      }
+    };
+  }
+  const k = pick([1,2,3,3]); let pts;
+  for (;;){
+    pts = []; for (let i=0;i<k;i++) pts.push({x:rint(0,14), y:rint(0,10)});
+    const uniq = new Set(pts.map(p=>p.x+","+p.y)).size === k;
+    const area = k<3 ? 99 : Math.abs(V.cross(V.sub(pts[1],pts[0]), V.sub(pts[2],pts[0])));
+    if (uniq && area >= 6) break;
+  }
+  const names = ["A","B","C"].slice(0,k);
+  const list = pts.map((p,i)=>`<b>${names[i]}(${p.x}|${p.y})</b>`).join(", ");
+  const targets = pts.map(p=>kW(p.x,p.y));
+  const t = {
+    text:`Trage ${k>1?"die Punkte":"den Punkt"} ${list} ein. Wähle 📍 und tippe ${k>1?"die Punkte der Reihe nach":"den Punkt"} an.${k===3?" Es entsteht ein Dreieck.":""}`,
+    axes:true, geoOff:true, lines:[], pts:[], keys:[], tools:["point","geo"], mode:"point",
+    userLabels:names, maxPts:k,
+    check(){
+      const r = checkPointsInOrder(targets, names);
+      if (r.res) return r.res;
+      if (r.done){ t.done = k===3 ? targets : null; return ok("Richtig! 🎉 Alle Punkte liegen an der richtigen Stelle."); }
+      return bad(r.parts.join(" · ")+"<br>Denk dran: erst x nach rechts, dann y nach oben. 1 Einheit = 2 Kästchen.");
+    },
+    solution(L){
+      targets.forEach((p,i)=>cross(p, L, SOLC, `${names[i]}(${pts[i].x}|${pts[i].y})`));
+      if (k===3) el("path", Object.assign({d:polyPath(targets)}, SOL), L);
+    }
+  };
+  return t;
+}
+
+function sortPoly(pts){
+  const c = pts.reduce((a,p)=>({x:a.x+p.x/pts.length, y:a.y+p.y/pts.length}), {x:0,y:0});
+  return pts.slice().sort((a,b)=>Math.atan2(a.y-c.y,a.x-c.x)-Math.atan2(b.y-c.y,b.x-c.x));
+}
+function polyArea(p){ let s=0; for (let i=0;i<p.length;i++){ const a=p[i], b=p[(i+1)%p.length]; s += a.x*b.y-b.x*a.y; } return Math.abs(s/2); }
+const inGrid = p => p.x>=CM-1 && p.x<=17*CM+1 && p.y>=CM-1 && p.y<=12*CM+1;
+
+function symTask(kind){
+  for (let it=0; it<5000; it++){
+    let L=null, Z=null, u=null;
+    if (kind==="achse"){
+      const type = pick(["v","v","h","d1","d2"]);
+      if (type==="v") L = mkLine({x:rint(8,10)*CM, y:260}, {x:0,y:1}, "s");
+      else if (type==="h") L = mkLine({x:360, y:rint(6,7)*CM}, {x:1,y:0}, "s");
+      else L = mkLine({x:rint(8,10)*CM, y:rint(6,7)*CM}, type==="d1"?{x:1,y:1}:{x:1,y:-1}, "s");
+    } else {
+      Z = {x:rint(8,10)*CM, y:rint(6,7)*CM};
+      u = pick([{x:-1,y:0},{x:1,y:0},{x:0,y:-1},{x:0,y:1}]);
+    }
+    const n = pick([3,3,4]); let pts = [], fail = false, side = 0;
+    for (let j=0; j<n && !fail; j++){
+      const p = {x:rint(1,17)*CM, y:rint(1,12)*CM};
+      if (pts.some(q=>V.dist(p,q)<1)) { fail = true; break; }
+      if (L){
+        const s = V.cross(L.d, V.sub(p,L.a));
+        if (Math.abs(s) < CM*0.9) { fail = true; break; }
+        if (side && Math.sign(s)!==side) { fail = true; break; }
+        side = Math.sign(s);
+        if (!inGrid(reflectL(p,L))) { fail = true; break; }
+      } else {
+        if (V.dot(V.sub(p,Z),u) < CM) { fail = true; break; }
+        if (!inGrid(V.sub(V.mul(Z,2),p))) { fail = true; break; }
+      }
+      pts.push(p);
+    }
+    if (fail) continue;
+    pts = sortPoly(pts);
+    if (polyArea(pts) < 5*CM*CM) continue;
+    const names = ["A","B","C","D"].slice(0,n), imgNames = names.map(x=>x+"'");
+    const imgs = pts.map(p => L ? reflectL(p,L) : r3(V.sub(V.mul(Z,2),p)));
+    const fig = names.join("");
+    const t = {
+      text: L ? `Spiegle die Figur <b>${fig}</b> an der Achse <b>s</b>. Wähle 📍 und setze die Bildpunkte <b>${imgNames.join(", ")}</b> der Reihe nach.`
+              : `Spiegle die Figur <b>${fig}</b> am Punkt <b>Z</b>. Wähle 📍 und setze die Bildpunkte <b>${imgNames.join(", ")}</b> der Reihe nach.`,
+      lines: L ? [L] : [], fig:pts, figNames:names,
+      pts: Z ? [{p:Z,label:"Z",color:"#c2410c"}] : [],
+      keys: Z ? [Z, ...pts] : pts.slice(),
+      tools:["point","geo","line"], mode:"point", geoOff:true, userLabels:imgNames, maxPts:n, axisDashed:!!L,
+      check(){
+        const r = checkPointsInOrder(imgs, imgNames);
+        if (r.res) return r.res;
+        if (r.done){ t.done = imgs; return ok(`Richtig! 🎉 Die Bildfigur ${imgNames.join("")} ist ${L?"achsensymmetrisch zur Figur – s ist die Spiegelachse":"punktsymmetrisch zur Figur – Z ist das Symmetriezentrum"}.`); }
+        return bad(r.parts.join(" · ")+"<br>"+(L
+          ? "Tipp: Der Bildpunkt ist genauso weit von s entfernt wie der Originalpunkt – nur auf der anderen Seite. Die Verbindungslinie steht senkrecht auf s."
+          : "Tipp: Z muss genau in der Mitte zwischen Punkt und Bildpunkt liegen."));
+      },
+      solution(Ly){
+        pts.forEach((p,i)=>el("line", Object.assign({x1:p.x,y1:p.y,x2:imgs[i].x,y2:imgs[i].y}, SOL, {"stroke-width":1.3,"stroke-dasharray":"4 5"}), Ly));
+        el("path", Object.assign({d:polyPath(imgs)}, SOL), Ly);
+        imgs.forEach((p,i)=>cross(p, Ly, SOLC, imgNames[i]));
+      }
+    };
+    return t;
+  }
+}
+
+const TOPICS = {
+  senk:{name:"Senkrechte", gen:genSenk},
+  par:{name:"Parallelen", gen:genPar},
+  abst:{name:"Abstände", gen:genAbst},
+  koord:{name:"Koordinaten", gen:genKoord},
+  achse:{name:"Achsensymmetrie", gen:()=>symTask("achse")},
+  punkt:{name:"Punktsymmetrie", gen:()=>symTask("punkt")}
+};
+
+/* ===================== Zeichnen ===================== */
+function renderTask(){
+  taskL.innerHTML = "";
+  const t = state.task;
+  if (t.axes) drawAxes(taskL);
+  for (const L of t.lines){
+    drawInfLine(L, taskL, {stroke:L.label==="s"?"#c2410c":"#1d4ed8", "stroke-width":2.4, "stroke-dasharray":L.label==="s"?"14 6 3 6":"none"});
+    label(lineLabelPos(L), L.label, taskL, L.label==="s"?"#c2410c":"#1d4ed8");
+  }
+  if (t.fig){
+    el("path", {d:polyPath(t.fig), fill:"rgba(37,99,235,.12)", stroke:"#1d4ed8", "stroke-width":2.2, "stroke-linejoin":"round"}, taskL);
+    const c = t.fig.reduce((a,p)=>({x:a.x+p.x/t.fig.length, y:a.y+p.y/t.fig.length}), {x:0,y:0});
+    t.fig.forEach((p,i)=>{
+      el("circle", {cx:p.x, cy:p.y, r:4, fill:"#1d4ed8"}, taskL);
+      const off = V.mul(V.norm(V.sub(p,c)), 18);
+      label(V.add(p,V.mul(off,1.2)), t.figNames[i], taskL, "#1d4ed8", 22);
+    });
+  }
+  for (const q of t.pts) cross(q.p, taskL, q.color||"#c2410c", q.label, 2.6);
+}
+function renderUser(){
+  userL.innerHTML = "";
+  const t = state.task;
+  if (t.done && t.done.length >= 3)
+    el("path", {d:polyPath(t.done), fill:"rgba(10,157,88,.15)", stroke:SOLC, "stroke-width":2.2}, userL);
+  for (const l of state.lines)
+    el("line", {x1:l.p1.x,y1:l.p1.y,x2:l.p2.x,y2:l.p2.y,stroke:"#111827","stroke-width":2.2,"stroke-linecap":"round"}, userL);
+  state.points.forEach((p,i)=>cross(p, userL, "#111827", (t.userLabels||[])[i]));
+}
+function renderGeo(){
+  const g = state.geo;
+  geoG.setAttribute("transform", `translate(${g.x} ${g.y}) rotate(${g.a})`);
+  geoG.style.display = g.on ? "" : "none";
+  const disp = ((g.a%180)+180)%180;
+  $("angleDisp").textContent = g.on ? `∠ ${Math.round(disp*10)/10}°`.replace(".",",") : "";
+}
+const MODEHINT = {
+  geo:"✋ Geodreieck ziehen = verschieben · am orangen Knopf ⟳ ziehen = drehen (um die 0).",
+  line:"✏️ Ziehe eine Linie. Beginnst du an der langen Kante des Geodreiecks, wird genau an der Kante entlang gezeichnet.",
+  point:"📍 Tippe auf einen Kästchen-Eckpunkt, um einen Punkt zu setzen."
+};
+function renderToolbar(){
+  const t = state.task, box = $("modes"); box.innerHTML = "";
+  const names = {geo:"✋ Geodreieck", line:"✏️ Linie", point:"📍 Punkt"};
+  t.tools.forEach(m=>{
+    const b = document.createElement("button");
+    b.textContent = names[m]; if (state.mode===m) b.className = "active";
+    b.onclick = () => { state.mode = m; if (m==="geo" && !state.geo.on){ state.geo.on = true; renderGeo(); } renderToolbar(); };
+    box.appendChild(b);
+  });
+  $("geoToggle").textContent = state.geo.on ? "👁 ausblenden" : "👁 Geodreieck einblenden";
+  [...document.querySelectorAll("[data-rot]")].forEach(b=>b.style.display = state.geo.on ? "" : "none");
+  $("modeHint").textContent = MODEHINT[state.mode] || "";
+}
+function renderInputs(){
+  const t = state.task, box = $("inputs");
+  if (t.input==="cm") box.innerHTML = `<label>Abstand = <input id="inCm" inputmode="decimal" autocomplete="off" placeholder="?"> cm</label>`;
+  else if (t.input==="coord") box.innerHTML = `<label><b>${t.name}</b> ( <input id="inX" inputmode="decimal" autocomplete="off" placeholder="x"> | <input id="inY" inputmode="decimal" autocomplete="off" placeholder="y"> )</label>`;
+  else box.innerHTML = "";
+  box.style.display = t.input ? "" : "none";
+  box.querySelectorAll("input").forEach(i=>i.addEventListener("keydown", e=>{ if (e.key==="Enter") doCheck(); }));
+}
+function renderScore(){ $("score").textContent = `⭐ ${state.solved} gelöst · 🔥 ${state.streak} in Folge`; }
+function feedback(res, cls){
+  const f = $("feedback");
+  f.className = "card " + (cls || (res.ok ? "ok" : "bad"));
+  f.innerHTML = res.msg;
+}
+function renderAll(){ renderTask(); renderUser(); renderGeo(); renderToolbar(); }
+
+/* ===================== Magnet-Hilfen fürs Geodreieck ===================== */
+function snapRotation(a, thr){
+  const cands = [0, 90];
+  for (const L of state.task.lines){ cands.push(L.ang, L.ang+90); }
+  for (const c of cands){
+    let d = ((a-c)%180+180)%180; if (d>90) d -= 180;
+    if (Math.abs(d) < thr) return a - d;
+  }
+  return a;
+}
+function snapPosition(raw){
+  let o = {x:raw.x, y:raw.y};
+  const dh = geoDir(), nh = geoNorm(), keys = state.task.keys;
+  for (const k of keys) if (V.dist(o,k) < 12) return {x:k.x, y:k.y};
+  let snapped = false;
+  for (const k of keys){
+    const q = V.sub(k,o), lx = V.dot(q,dh), ly = V.dot(q,nh);
+    if (Math.abs(ly) < 9 && Math.abs(lx) < GH){ o = V.add(o, V.mul(nh, ly)); snapped = true; break; }
+  }
+  for (const L of state.task.lines){
+    const c = V.cross(L.d, dh);
+    if (Math.abs(c) > 0.3){
+      const t = -V.cross(L.d, V.sub(o,L.a))/c;
+      if (Math.abs(t) < 10){ o = V.add(o, V.mul(dh,t)); break; }
+    } else if (!snapped && angBetween(L.d,dh) < 0.05){
+      const s = V.dot(V.sub(L.a,o), nh);
+      if (Math.abs(s) < 6){ o = V.add(o, V.mul(nh,s)); break; }
+      const k = Math.round(s/20);
+      if (k>=1 && k<=12 && Math.abs(s-k*20) < 5){ o = V.add(o, V.mul(nh, s-k*20)); break; }
+    }
+  }
+  return o;
+}
+function snapKey(p){
+  const keys = state.task.keys.concat(state.points);
+  for (const k of keys) if (V.dist(p,k) < 12) return {x:k.x, y:k.y};
+  return p;
+}
+
+/* ===================== Eingabe (Maus & Touch) ===================== */
+function svgPt(e){
+  const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  return pt.matrixTransform(svg.getScreenCTM().inverse());
+}
+function insideGeo(q){ return q.y >= -8 && q.y <= GH - Math.abs(q.x) + 8; }
+
+svg.addEventListener("pointerdown", e=>{
+  const p = svgPt(e), g = state.geo;
+  if (state.mode==="geo"){
+    if (!g.on) return;
+    const q = toLocal(p);
+    if (Math.hypot(q.x, q.y-232) < 30) state.drag = {type:"rot"};
+    else if (insideGeo(q)) state.drag = {type:"move", off:V.sub(p,g)};
+    else return;
+  } else if (state.mode==="line"){
+    let edge = false;
+    if (g.on){
+      const q = toLocal(p);
+      if (Math.abs(q.y) < 16 && Math.abs(q.x) <= GH+6){
+        edge = true; const x = clamp(q.x,-GH,GH);
+        state.drag = {type:"line", edge:true, x1:x, x2:x};
+      }
+    }
+    if (!edge){ const s = snapKey(p); state.drag = {type:"line", edge:false, p1:s, p2:s}; }
+  } else if (state.mode==="point"){
+    state.drag = {type:"point"};
+  } else return;
+  svg.setPointerCapture(e.pointerId);
+  e.preventDefault();
+});
+svg.addEventListener("pointermove", e=>{
+  const d = state.drag; if (!d) return;
+  const p = svgPt(e), g = state.geo;
+  if (d.type==="move"){
+    const o = snapPosition(V.sub(p, d.off)); g.x = o.x; g.y = o.y; renderGeo();
+  } else if (d.type==="rot"){
+    let a = deg(Math.atan2(p.y-g.y, p.x-g.x)) - 90;
+    a = Math.round(a*2)/2; g.a = snapRotation(a, 1.5); renderGeo();
+  } else if (d.type==="line"){
+    if (d.edge) d.x2 = clamp(toLocal(p).x, -GH, GH); else d.p2 = snapKey(p);
+    drawPreview();
+  }
+  e.preventDefault();
+});
+function lineEnds(d){
+  return d.edge ? [toWorldGeo(d.x1,0), toWorldGeo(d.x2,0)] : [d.p1, d.p2];
+}
+function drawPreview(){
+  prevL.innerHTML = "";
+  const [a,b] = lineEnds(state.drag);
+  el("line", {x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:"#111827","stroke-width":2.2,"stroke-linecap":"round",opacity:.7}, prevL);
+}
+function endDrag(e, cancel){
+  const d = state.drag; if (!d) return;
+  state.drag = null; prevL.innerHTML = "";
+  if (cancel) return;
+  if (d.type==="line"){
+    const [a,b] = lineEnds(d);
+    if (V.dist(a,b) >= 12){ state.lines.push({p1:a, p2:b}); state.hist.push("line"); renderUser(); }
+  } else if (d.type==="point"){
+    const p = svgPt(e), t = state.task;
+    const s = {x:Math.round(p.x/20)*20, y:Math.round(p.y/20)*20};
+    if (t.maxPts && state.points.length >= t.maxPts){
+      feedback({msg:`Du hast schon alle ${t.maxPts} Punkte gesetzt. Mit ↩ Rückgängig kannst du den letzten Punkt entfernen.`}, "info");
+      return;
+    }
+    state.points.push(s); state.hist.push("point"); renderUser();
+  }
+}
+svg.addEventListener("pointerup", e=>endDrag(e,false));
+svg.addEventListener("pointercancel", e=>endDrag(e,true));
+
+/* ===================== Buttons ===================== */
+document.querySelectorAll("[data-rot]").forEach(b=>b.addEventListener("click", ()=>{
+  const g = state.geo; g.a = snapRotation(g.a + Number(b.dataset.rot), 0.6); renderGeo();
+}));
+$("geoToggle").onclick = () => {
+  state.geo.on = !state.geo.on;
+  if (!state.geo.on && state.mode==="geo"){ const alt = state.task.tools.find(m=>m!=="geo"); if (alt) state.mode = alt; }
+  renderGeo(); renderToolbar();
+};
+$("undoBtn").onclick = () => {
+  const h = state.hist.pop(); if (h==="line") state.lines.pop(); else if (h==="point") state.points.pop();
+  state.task.done = null; renderUser();
+};
+$("clearBtn").onclick = () => { state.lines = []; state.points = []; state.hist = []; state.task.done = null; renderUser(); };
+$("tipBtn").onclick = () => {
+  const t = $("tip"); t.hidden = !t.hidden;
+  $("tipBtn").textContent = t.hidden ? "💡 Tipp anzeigen" : "💡 Tipp ausblenden";
+};
+function doCheck(){
+  const t = state.task, res = t.check();
+  feedback(res);
+  if (res.ok && !t.counted && !t.shown){ t.counted = true; state.solved++; state.streak++; saveScore(); }
+  renderUser(); renderScore();
+}
+$("checkBtn").onclick = doCheck;
+$("solBtn").onclick = () => {
+  const t = state.task; solL.innerHTML = ""; t.solution(solL);
+  if (!t.shown && !t.counted) state.streak = 0;
+  t.shown = true; renderScore();
+  feedback({msg:"Die Lösung ist jetzt <b style='color:#0a9d58'>grün gestrichelt</b> eingezeichnet. Probier danach eine neue Aufgabe!"}, "info");
+};
+$("nextBtn").onclick = newTask;
+
+function newTask(){
+  const t = TOPICS[state.topic].gen();
+  state.task = t; state.lines = []; state.points = []; state.hist = [];
+  state.mode = t.mode;
+  state.geo = {x:360, y:330, a:0, on:!t.geoOff};
+  if (t.mode==="geo" && t.geoOff) state.geo.on = true;
+  solL.innerHTML = ""; prevL.innerHTML = "";
+  $("tasktext").innerHTML = t.text;
+  $("tip").innerHTML = TIPS[state.topic];
+  const f = $("feedback"); f.className = "card"; f.innerHTML = "";
+  renderInputs(); renderAll(); renderScore();
+}
+function buildTabs(){
+  const nav = $("tabs"); nav.innerHTML = "";
+  for (const k in TOPICS){
+    const b = document.createElement("button");
+    b.textContent = TOPICS[k].name; if (k===state.topic) b.className = "active";
+    b.onclick = () => { state.topic = k; buildTabs(); $("tip").hidden = true; $("tipBtn").textContent = "💡 Tipp anzeigen"; newTask(); };
+    nav.appendChild(b);
+  }
+}
+buildTabs();
+newTask();
+</script>
+</body>
+</html>
